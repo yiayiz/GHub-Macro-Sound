@@ -1,5 +1,9 @@
 # GHub-Macro-Sound
 
+**Language / 语言：** [English](#english) · [中文](#中文说明)
+
+## English
+
 A lightweight Windows tray utility that plays a short **start / stop tone** when a Logitech G HUB Lua script toggles a macro loop with a single mouse button.
 
 It is designed for everyday desktop workflows where you want clear audible feedback for a toggled loop, without installing a keyboard-hook framework or running a background service.
@@ -177,6 +181,8 @@ MIT License. See [LICENSE](LICENSE).
 ---
 
 ## 中文说明
+
+[↑ English](#english)
 
 这是一个 Windows 托盘小工具，配合 Logitech G HUB 的 Lua 脚本使用：用同一个鼠标按键切换宏循环时，播放“滴/哒”提示音，方便确认当前是开启还是停止状态。
 
