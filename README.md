@@ -1,43 +1,39 @@
 # GHub-Macro-Sound
 
-**Language / 语言：** [English](#english) · [中文](#中文说明)
+**中文** | [English](README.en.md)
 
-## English
+这是一个 Windows 托盘小工具，配合 Logitech G HUB 的 Lua 脚本使用：用同一个鼠标按键切换宏循环时，播放“滴/哒”提示音，方便确认当前是开启还是停止状态。
 
-A lightweight Windows tray utility that plays a short **start / stop tone** when a Logitech G HUB Lua script toggles a macro loop with a single mouse button.
+它面向日常桌面使用场景：只需要在切换循环时得到清晰的声音反馈，不需要安装键盘钩子框架，也不需要常驻后台服务。
 
-It is designed for everyday desktop workflows where you want clear audible feedback for a toggled loop, without installing a keyboard-hook framework or running a background service.
+## 功能
 
-## Features
+- 单键切换 G HUB 宏循环；
+- 开始时播放高音“滴”，停止时播放低音“哒”；
+- 托盘菜单支持测试声音、开机启动、退出；
+- 可以替换 `start.wav` / `stop.wav` 自定义提示音；
+- 不安装键盘钩子、不注入 DLL、不模拟输入、不联网；
+- 单文件小程序，所有状态都保存在本地。
 
-- One mouse button toggles a G HUB macro loop on and off.
-- Distinct tones: a higher **start** tone and a lower **stop** tone.
-- Tray menu with test tones, start-with-Windows toggle, and exit.
-- Custom WAV sounds can be replaced without changing the code.
-- No keyboard hooks, no DLL injection, no synthetic input, no network access.
-- Small single-file executable; all state stays local.
-
-## How it works
+## 工作原理
 
 ```text
-Mouse button pressed
-  └─ G HUB Lua script toggles its running state
-       ├─ Start: PlayMacro("F2Loop") + send F13
-       │         └─ GHubMacroSound.exe receives F13 → plays start.wav
-       └─ Stop:  AbortMacro()        + send F14
-                 └─ GHubMacroSound.exe receives F14 → plays stop.wav
+按下鼠标按键
+  └─ G HUB Lua 脚本切换运行状态
+       ├─ 开始：PlayMacro("F2Loop") + 发送 F13
+       │         └─ GHubMacroSound.exe 收到 F13 → 播放 start.wav
+       └─ 停止：AbortMacro()        + 发送 F14
+                 └─ GHubMacroSound.exe 收到 F14 → 播放 stop.wav
 ```
 
-F13 and F14 are **internal signal keys** between the G HUB Lua script and the tray utility. The tray utility registers them with the Windows `RegisterHotKey` API and consumes them, so they are not passed to other applications.
+`F13` / `F14` 只是脚本和托盘程序之间的**内部信号键**。托盘程序用 Windows 的 `RegisterHotKey` 注册并拦截它们，不会传给其他程序；实际循环按键（例如 `F2`）仍由 G HUB 宏完成，托盘程序只负责监听信号键并播放声音。
 
-The actual loop key (for example `F2`) is still produced by the G HUB macro. The tray utility only listens for the signal keys and plays audio.
-
-## Repository layout
+## 仓库结构
 
 ```text
 GHub-Macro-Sound/
 ├─ lua/
-│  └─ GHubMacroSound.lua      # Paste into the G HUB profile Lua editor
+│  └─ GHubMacroSound.lua      # 粘贴到 G HUB 配置文件的 Lua 编辑器
 ├─ src/
 │  ├─ GHubMacroSound.csproj
 │  ├─ Program.cs
@@ -50,184 +46,130 @@ GHub-Macro-Sound/
 └─ README.md
 ```
 
-## Requirements
+## 环境要求
 
-- Windows 10 or Windows 11
+- Windows 10 或 Windows 11
 - Logitech G HUB
-- .NET 8 Desktop Runtime to run the prebuilt executable, or .NET 8 SDK to build from source
+- 运行预编译 exe 需要 .NET 8 Desktop Runtime；从源码构建需要 .NET 8 SDK
 
-## Quick start
+## 快速开始
 
-### 1. Run the tray utility
+### 1. 运行托盘程序
 
-Build it (see [Build](#build)) or use the published `GHubMacroSound.exe`.
+编译（见[构建](#构建)）或直接使用发布好的 `GHubMacroSound.exe`。
 
-Double-click `GHubMacroSound.exe`. A tray icon appears in the notification area. On Windows 11 it may be in the hidden-icons overflow (`^`) first; you can drag it onto the taskbar to keep it visible.
+双击 `GHubMacroSound.exe`，通知区域会出现托盘图标。Windows 11 默认把它收在隐藏图标区（`^`）里，可以拖到任务栏上让它一直显示。
 
-Right-click the tray icon and use:
+右键托盘图标可以使用：
 
-- **Test: start tone** — plays the higher start tone.
-- **Test: stop tone** — plays the lower stop tone.
-- **Start with Windows** — adds/removes the current executable from the current user's startup entry.
-- **Exit** — stops the utility.
+- **Test: start tone** — 播放高音“滴”；
+- **Test: stop tone** — 播放低音“哒”；
+- **Start with Windows** — 为当前用户添加 / 移除开机启动；
+- **Exit** — 退出程序。
 
-### 2. Prepare the G HUB macro
+### 2. 准备 G HUB 宏
 
-In G HUB, create a macro named `F2Loop`:
+在 G HUB 里创建一个名为 `F2Loop` 的宏：
 
-- Record the key you want to loop (for example `F2`).
-- Set the repeat type to **Toggle**.
-- **Do not bind this macro to any button.** The Lua script will start and stop it by name.
+- 录制要循环的按键（例如 `F2`）；
+- 重复类型选 **Toggle（切换）**；
+- **不要把这个宏绑定到任何按键**，Lua 脚本会按名字启动和停止它。
 
-### 3. Add the Lua script
+### 3. 添加 Lua 脚本
 
-1. Open the G HUB profile you want to use.
-2. Open the profile's Lua script editor and paste the contents of `lua/GHubMacroSound.lua`.
-3. Save the script and make sure it is the active script for that profile.
-4. Remove the original macro binding from the mouse button you want to use, so the Lua script can handle that button.
+1. 打开要使用的 G HUB 配置文件；
+2. 打开该配置文件的 Lua 脚本编辑器，粘贴 `lua/GHubMacroSound.lua` 的内容；
+3. 保存脚本，并确认它是该配置文件当前激活的脚本；
+4. 移除鼠标按键上原来的宏绑定，让 Lua 脚本接管这个按键。
 
-### 4. Confirm the button number
+### 4. 确认按键编号
 
-The script uses `TOGGLE_BUTTON = 11` by default. Mouse button numbers can vary between devices.
+脚本默认 `TOGGLE_BUTTON = 11`，不同设备的鼠标按键编号可能不同。
 
-1. Uncomment this line in the Lua script:
+1. 取消脚本里这一行的注释：
 
    ```lua
    OutputLogMessage("event=%s arg=%s\n", event, arg)
    ```
 
-2. Save the script.
-3. Open the script editor's **Output** panel.
-4. Press the mouse button once and read the `arg=...` value.
-5. Set `TOGGLE_BUTTON` to that value, comment the log line again, and save.
+2. 保存脚本；
+3. 打开脚本编辑器的 **Output** 面板；
+4. 按一下鼠标按键，读取 `arg=...` 的值；
+5. 把 `TOGGLE_BUTTON` 改成这个值，重新注释掉日志行并保存。
 
-### 5. Test
+### 5. 测试
 
-Press the mouse button once:
+按一下鼠标按键：
 
-- The macro loop should start and you should hear the start tone.
-- Press the same button again: the loop should stop and you should hear the stop tone.
+- 宏循环开始，应该听到“滴”；
+- 再按一下：循环停止，应该听到“哒”。
 
-## Configuration
+## 配置
 
-### Lua script
+### Lua 脚本
 
-| Setting | Default | Description |
+| 设置 | 默认值 | 说明 |
 |---|---|---|
-| `TOGGLE_BUTTON` | `11` | Mouse button id reported by G HUB Lua |
-| `MACRO_NAME` | `F2Loop` | Name of the G HUB macro to play/abort |
-| `DEBOUNCE_MS` | `150` | Minimum interval between two toggles |
+| `TOGGLE_BUTTON` | `11` | G HUB Lua 上报的鼠标按键编号 |
+| `MACRO_NAME` | `F2Loop` | 要播放 / 中止的 G HUB 宏名称 |
+| `DEBOUNCE_MS` | `150` | 两次切换之间的最小间隔（毫秒） |
 
-### Signal keys
+### 信号键
 
-The default signal keys are `F13` (start) and `F14` (stop). If they conflict with another application, change them in both places:
+默认信号键是 `F13`（开始）和 `F14`（停止）。如果和其他程序冲突，需要同时修改两处：
 
-- `lua/GHubMacroSound.lua`: `sendSignal("f13")` / `sendSignal("f14")`
-- `src/Program.cs`: `VkF13` / `VkF14`
+- `lua/GHubMacroSound.lua`：`sendSignal("f13")` / `sendSignal("f14")`
+- `src/Program.cs`：`VkF13` / `VkF14`
 
-### Sounds
+### 声音
 
-Replace `src/Sounds/start.wav` and `src/Sounds/stop.wav` with your own short WAV files, then rebuild. The executable looks for `start.wav` and `stop.wav` next to itself.
+把 `src/Sounds/start.wav` 和 `src/Sounds/stop.wav` 换成自己的短 WAV 文件后重新编译。程序会在自身所在目录查找 `start.wav` 和 `stop.wav`。
 
-## Build
-
-```powershell
-cd src
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish
-```
-
-The output folder contains `GHubMacroSound.exe` and the two WAV files. Keep them together.
-
-## Troubleshooting
-
-### The tray icon is not visible
-
-Windows 11 hides new tray icons in the overflow area by default. Click `^` near the clock, or open **Settings → Personalization → Taskbar → Other system tray icons** and enable **GHub Macro Sound**.
-
-### No sound
-
-1. Right-click the tray icon and test both tones.
-2. Check the Windows volume and the default playback device.
-3. Check `GHubMacroSound.log` next to the executable.
-   - `WM_HOTKEY id=1` / `id=2` means the G HUB script successfully sent the signal.
-   - `PlaySound ... ok=True` means Windows accepted the WAV playback request.
-4. If the log has no `WM_HOTKEY` lines, make sure the updated Lua script is saved and active in G HUB.
-
-### The macro only runs once
-
-Check the G HUB macro:
-
-- Repeat type must be **Toggle**.
-- The macro must not be bound to a button.
-- The macro name must match `MACRO_NAME` in the Lua script.
-
-### Hotkey registration failed
-
-Another application may already be using `F13` or `F14`. Change the signal keys as described in [Signal keys](#signal-keys), rebuild, and update the Lua script.
-
-## Privacy and safety
-
-- No keyboard hooks.
-- No DLL injection.
-- No synthetic keyboard or mouse input.
-- No network communication.
-- The only Windows APIs used are `RegisterHotKey` (to receive the signal keys) and `PlaySound` / `Beep` (to play the tones).
-- A small local log file, `GHubMacroSound.log`, is written next to the executable for troubleshooting.
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
-
----
-
-## 中文说明
-
-[↑ English](#english)
-
-这是一个 Windows 托盘小工具，配合 Logitech G HUB 的 Lua 脚本使用：用同一个鼠标按键切换宏循环时，播放“滴/哒”提示音，方便确认当前是开启还是停止状态。
-
-### 功能
-
-- 单键切换 G HUB 宏循环；
-- 开始时播放高音“滴”，停止时播放低音“哒”；
-- 托盘菜单支持测试声音、开机启动、退出；
-- 可以替换 `start.wav` / `stop.wav` 自定义提示音；
-- 不安装键盘钩子、不注入 DLL、不模拟输入、不联网。
-
-### 工作原理
-
-G HUB Lua 脚本负责维护开关状态，并通过 `F13` / `F14` 两个内部信号键通知托盘程序：
-
-- 开始循环 → 发送 `F13` → 托盘播放 `start.wav`；
-- 停止循环 → 发送 `F14` → 托盘播放 `stop.wav`。
-
-`F13` / `F14` 只是脚本和托盘程序之间的“暗号”，托盘程序会拦截它们，不会传给其他程序；实际循环按键仍由 G HUB 宏完成。
-
-### 使用步骤
-
-1. 运行 `GHubMacroSound.exe`，托盘出现图标；右键可以测试“滴/哒”。
-2. 在 G HUB 里创建宏 `F2Loop`：录制要循环的按键，重复类型选“切换 / Toggle”，**不要绑定到任何按键**。
-3. 在 G HUB 配置文件的 Lua 脚本编辑器里粘贴 `lua/GHubMacroSound.lua`，保存并激活。
-4. 把鼠标按键原来的宏绑定移除，让 Lua 脚本接管。
-5. 如果按键编号不是 11，取消脚本里 `OutputLogMessage` 的注释，按一下按键，在输出窗口确认 `arg` 值，再修改 `TOGGLE_BUTTON`。
-6. 按一下按键：开始循环并听到“滴”；再按一下：停止循环并听到“哒”。
-
-### 常见问题
-
-- 托盘图标看不到：Windows 11 默认收在右下角 `^` 隐藏区，点开即可；也可以到“设置 → 个性化 → 任务栏 → 其他系统托盘图标”里打开。
-- 没有声音：先右键托盘测试；再检查系统音量和默认输出设备；然后看 exe 旁边的 `GHubMacroSound.log`。
-- 宏只执行一次：检查 `F2Loop` 的重复类型是不是“切换”，以及是否没有绑定到按键。
-- 热键注册失败：`F13` / `F14` 被其他程序占用了，按 README 里的“Signal keys”修改后重新编译。
-
-### 构建
+## 构建
 
 ```powershell
 cd src
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o publish
 ```
 
-输出目录里的 `GHubMacroSound.exe` 和两个 WAV 文件要放在一起。
+输出目录里有 `GHubMacroSound.exe` 和两个 WAV 文件，需要放在一起。
 
-### 许可证
+## 常见问题
+
+### 托盘图标看不到
+
+Windows 11 默认把新托盘图标收在隐藏区。点击时钟旁边的 `^`，或打开 **设置 → 个性化 → 任务栏 → 其他系统托盘图标**，启用 **GHub Macro Sound**。
+
+### 没有声音
+
+1. 右键托盘图标，测试两个提示音；
+2. 检查 Windows 音量和默认播放设备；
+3. 查看 exe 旁边的 `GHubMacroSound.log`：
+   - `WM_HOTKEY id=1` / `id=2` 表示 G HUB 脚本成功发出了信号；
+   - `PlaySound ... ok=True` 表示 Windows 接受了 WAV 播放请求；
+4. 如果日志里没有 `WM_HOTKEY`，确认更新后的 Lua 脚本已在 G HUB 中保存并激活。
+
+### 宏只执行一次
+
+检查 G HUB 宏：
+
+- 重复类型必须是 **Toggle（切换）**；
+- 宏不能绑定到任何按键；
+- 宏名称必须和 Lua 脚本里的 `MACRO_NAME` 一致。
+
+### 热键注册失败
+
+可能有其他程序占用了 `F13` 或 `F14`。按[信号键](#信号键)修改后重新编译，并同步更新 Lua 脚本。
+
+## 隐私与安全
+
+- 不安装键盘钩子；
+- 不注入 DLL；
+- 不模拟键盘或鼠标输入；
+- 不进行任何网络通信；
+- 只使用 `RegisterHotKey`（接收信号键）和 `PlaySound` / `Beep`（播放提示音）两个 Windows API；
+- 会在 exe 旁边写一个小的本地日志 `GHubMacroSound.log`，用于排查问题。
+
+## 许可证
 
 MIT License，详见 [LICENSE](LICENSE)。
