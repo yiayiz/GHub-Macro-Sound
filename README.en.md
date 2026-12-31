@@ -172,6 +172,13 @@ Another application may already be using `F13` or `F14`. Change the signal keys 
 - The only Windows APIs used are `RegisterHotKey` (to receive the signal keys) and `PlaySound` / `Beep` (to play the tones).
 - A small local log file, `GHubMacroSound.log`, is written next to the executable for troubleshooting.
 
+## Version history
+
+| Version | Notes | Download |
+| --- | --- | --- |
+| Legacy (pre-rename) | `G11Beep.exe`, the build before the rename to GHub-Macro-Sound; same features, window and tray text still says G11Beep | [G11Beep.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/G11Beep.exe) |
+| [v1.0.0](https://github.com/yiayiz/GHub-Macro-Sound/releases/tag/v1.0.0) (latest) | First public release: tray utility + G HUB Lua script, plays start/stop tones when a macro loop is toggled | [GHubMacroSound.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/GHubMacroSound.exe) · [start.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/start.wav) · [stop.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/stop.wav) |
+
 ## License
 
 MIT License. See [LICENSE](LICENSE).

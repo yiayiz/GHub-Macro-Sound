@@ -170,6 +170,13 @@ Windows 11 默认把新托盘图标收在隐藏区。点击时钟旁边的 `^`�
 - 只使用 `RegisterHotKey`（接收信号键）和 `PlaySound` / `Beep`（播放提示音）两个 Windows API；
 - 会在 exe 旁边写一个小的本地日志 `GHubMacroSound.log`，用于排查问题。
 
+## 版本历史
+
+| 版本 | 说明 | 下载 |
+| --- | --- | --- |
+| 旧版（改名前） | 改名为 GHub-Macro-Sound 之前的 `G11Beep.exe`，功能相同，界面文字仍为 G11Beep | [G11Beep.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/G11Beep.exe) |
+| [v1.0.0](https://github.com/yiayiz/GHub-Macro-Sound/releases/tag/v1.0.0)（最新） | 首个公开版本：托盘程序 + G HUB Lua 脚本，单键切换宏循环时播放“滴/哒”提示音 | [GHubMacroSound.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/GHubMacroSound.exe) · [start.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/start.wav) · [stop.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/stop.wav) |
+
 ## 许可证
 
 MIT License，详见 [LICENSE](LICENSE)。
