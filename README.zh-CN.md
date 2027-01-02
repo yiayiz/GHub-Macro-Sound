@@ -4,14 +4,15 @@
 
 **中文** | [English](README.md)
 
-这是一个 Windows 托盘小工具，配合 Logitech G HUB 的 Lua 脚本使用：用同一个鼠标按键切换宏循环时，播放“滴/哒”提示音，方便确认当前是开启还是停止状态。
+这是一个 Windows 托盘小工具，配合 Logitech G HUB 的 Lua 脚本使用：用鼠标按键切换宏循环时，播放“滴/哒”提示音，方便确认当前是开启还是停止状态。
 
 它面向日常桌面使用场景：只需要在切换循环时得到清晰的声音反馈，不需要安装键盘钩子框架，也不需要常驻后台服务。
 
 ## 功能
 
-- 单键切换 G HUB 宏循环；
-- 开始时播放高音“滴”，停止时播放低音“哒”；
+- 两个鼠标按键分别切换两个 G HUB 宏循环（`F2Loop` 和 `F3LOOP`）；
+- 同一时间只运行一个循环：按另一个循环的按键时，会静默停止当前循环，并用“滴”声启动新循环；
+- 开始时播放高音“滴”，停止时播放低音“哒”；两个循环共用同一套声音；
 - 托盘菜单支持测试声音、开机启动、退出；
 - 可以替换 `start.wav` / `stop.wav` 自定义提示音；
 - 不安装键盘钩子、不注入 DLL、不模拟输入、不联网；
@@ -20,15 +21,11 @@
 ## 工作原理
 
 ```text
-按下鼠标按键
-  └─ G HUB Lua 脚本切换运行状态
-       ├─ 开始：PlayMacro("F2Loop") + 发送 F13
-       │         └─ GHubMacroSound.exe 收到 F13 → 播放 start.wav
-       └─ 停止：AbortMacro()        + 发送 F14
-                 └─ GHubMacroSound.exe 收到 F14 → 播放 stop.wav
+F2 按键（G11）──> 切换 F2Loop  ──> F13（开始）/ F14（停止）
+F3 按键（G10）──> 切换 F3LOOP ──> F13（开始）/ F14（停止）
 ```
 
-`F13` / `F14` 只是脚本和托盘程序之间的**内部信号键**。托盘程序用 Windows 的 `RegisterHotKey` 注册并拦截它们，不会传给其他程序；实际循环按键（例如 `F2`）仍由 G HUB 宏完成，托盘程序只负责监听信号键并播放声音。
+`F13` / `F14` 只是脚本和托盘程序之间的**内部信号键**。托盘程序用 Windows 的 `RegisterHotKey` 注册并拦截它们，不会传给其他程序；实际循环按键（例如 `F2`、`F3`）仍由 G HUB 宏完成，托盘程序只负责监听信号键并播放声音。
 
 ## 仓库结构
 
@@ -72,22 +69,27 @@ GHub-Macro-Sound/
 
 ### 2. 准备 G HUB 宏
 
-在 G HUB 里创建一个名为 `F2Loop` 的宏：
+在 G HUB 里创建两个宏：`F2Loop` 和 `F3LOOP`。
 
-- 录制要循环的按键（例如 `F2`）；
-- 重复类型选 **Toggle（切换）**；
-- **不要把这个宏绑定到任何按键**，Lua 脚本会按名字启动和停止它。
+- 分别录制要循环的按键（`F2Loop` 录 `F2`，`F3LOOP` 录 `F3`）；
+- 两个宏的重复类型都选 **Toggle（切换）**；
+- **不要把这些宏绑定到任何按键**，Lua 脚本会按名字启动和停止它们。
 
 ### 3. 添加 Lua 脚本
 
 1. 打开要使用的 G HUB 配置文件；
 2. 打开该配置文件的 Lua 脚本编辑器，粘贴 `lua/GHubMacroSound.lua` 的内容；
 3. 保存脚本，并确认它是该配置文件当前激活的脚本；
-4. 移除鼠标按键上原来的宏绑定，让 Lua 脚本接管这个按键。
+4. 移除这两个鼠标按键上原来的宏绑定，让 Lua 脚本接管它们。
 
 ### 4. 确认按键编号
 
-脚本默认 `TOGGLE_BUTTON = 11`，不同设备的鼠标按键编号可能不同。
+脚本默认按 G604 配置：
+
+- `TOGGLE_BUTTON_F2 = 11` —— G11（侧面上方按键）
+- `TOGGLE_BUTTON_F3 = 10` —— G10（侧面下方按键）
+
+不同设备的鼠标按键编号可能不同。
 
 1. 取消脚本里这一行的注释：
 
@@ -97,15 +99,22 @@ GHub-Macro-Sound/
 
 2. 保存脚本；
 3. 打开脚本编辑器的 **Output** 面板；
-4. 按一下鼠标按键，读取 `arg=...` 的值；
-5. 把 `TOGGLE_BUTTON` 改成这个值，重新注释掉日志行并保存。
+4. 分别按一下两个鼠标按键，读取各自的 `arg=...` 值；
+5. 把 `TOGGLE_BUTTON_F2` / `TOGGLE_BUTTON_F3` 改成对应值，重新注释掉日志行并保存。
 
 ### 5. 测试
 
-按一下鼠标按键：
+按一下 F2 按键：
 
-- 宏循环开始，应该听到“滴”；
+- `F2Loop` 循环开始，应该听到“滴”；
 - 再按一下：循环停止，应该听到“哒”。
+
+按一下 F3 按键：
+
+- `F3LOOP` 循环开始，应该听到“滴”；
+- 再按一下：循环停止，应该听到“哒”。
+
+如果一个循环正在运行，按另一个循环的按键：旧循环会静默停止，新循环用“滴”声启动。
 
 ## 配置
 
@@ -113,9 +122,12 @@ GHub-Macro-Sound/
 
 | 设置 | 默认值 | 说明 |
 |---|---|---|
-| `TOGGLE_BUTTON` | `11` | G HUB Lua 上报的鼠标按键编号 |
-| `MACRO_NAME` | `F2Loop` | 要播放 / 中止的 G HUB 宏名称 |
-| `DEBOUNCE_MS` | `150` | 两次切换之间的最小间隔（毫秒） |
+| `TOGGLE_BUTTON_F2` | `11` | F2 循环的鼠标按键编号 |
+| `MACRO_NAME_F2` | `F2Loop` | F2 循环对应的 G HUB 宏名称 |
+| `TOGGLE_BUTTON_F3` | `10` | F3 循环的鼠标按键编号 |
+| `MACRO_NAME_F3` | `F3LOOP` | F3 循环对应的 G HUB 宏名称 |
+| `DEBOUNCE_MS` | `150` | 同一个按键两次切换之间的最小间隔（毫秒） |
+| `SWITCH_DELAY_MS` | `30` | 中止另一个循环后、启动新循环前的短暂延迟（毫秒） |
 
 ### 信号键
 
@@ -154,11 +166,11 @@ Windows 11 默认把新托盘图标收在隐藏区。点击时钟旁边的 `^`�
 
 ### 宏只执行一次
 
-检查 G HUB 宏：
+检查两个 G HUB 宏：
 
-- 重复类型必须是 **Toggle（切换）**；
-- 宏不能绑定到任何按键；
-- 宏名称必须和 Lua 脚本里的 `MACRO_NAME` 一致。
+- 重复类型都必须是 **Toggle（切换）**；
+- 两个宏都不能绑定到任何按键；
+- 宏名称必须和 Lua 脚本里的 `MACRO_NAME_F2` / `MACRO_NAME_F3` 一致（默认 `F2Loop` 和 `F3LOOP`）。
 
 ### 热键注册失败
 
@@ -177,8 +189,9 @@ Windows 11 默认把新托盘图标收在隐藏区。点击时钟旁边的 `^`�
 
 | 版本 | 说明 | 下载 |
 | --- | --- | --- |
+| [v1.1.0](https://github.com/yiayiz/GHub-Macro-Sound/releases/tag/v1.1.0)（最新） | 双循环支持：F2Loop（G11）和 F3LOOP（G10）切换，共用“滴/哒”提示音，两个循环可自动切换 | [GHubMacroSound.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.1.0/GHubMacroSound.exe) · [start.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.1.0/start.wav) · [stop.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.1.0/stop.wav) |
 | 旧版（改名前） | 改名为 GHub-Macro-Sound 之前的 `G11Beep.exe`，功能相同，界面文字仍为 G11Beep | [G11Beep.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/G11Beep.exe) |
-| [v1.0.0](https://github.com/yiayiz/GHub-Macro-Sound/releases/tag/v1.0.0)（最新） | 首个公开版本：托盘程序 + G HUB Lua 脚本，单键切换宏循环时播放“滴/哒”提示音 | [GHubMacroSound.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/GHubMacroSound.exe) · [start.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/start.wav) · [stop.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/stop.wav) |
+| [v1.0.0](https://github.com/yiayiz/GHub-Macro-Sound/releases/tag/v1.0.0) | 首个公开版本：托盘程序 + G HUB Lua 脚本，单键切换宏循环时播放“滴/哒”提示音 | [GHubMacroSound.exe](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/GHubMacroSound.exe) · [start.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/start.wav) · [stop.wav](https://github.com/yiayiz/GHub-Macro-Sound/releases/download/v1.0.0/stop.wav) |
 
 ## 许可证
 
